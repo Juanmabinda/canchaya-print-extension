@@ -189,12 +189,18 @@ cat > "$BUILD_DIR/installer.wxs" <<WXS
 
     <!-- Upgrade explicito (mas portable que MajorUpgrade en wixl): el viejo
          MSI con mismo UpgradeCode se desinstala automaticamente cuando se
-         instala uno nuevo con version mayor. -->
+         instala uno nuevo con version mayor.
+
+         IncludeMaximum="yes" para que reinstalar la MISMA version tambien
+         desinstale la vieja y copie todo de nuevo. Con "no", volver a correr
+         el mismo MSI caia en maintenance mode y salia en silencio sin tocar un
+         archivo: el usuario veia la ventana cerrarse en un segundo y nada
+         cambiaba. Lo Del Cholo 2026-07-30. -->
     <Upgrade Id="${UPGRADE_CODE}">
       <UpgradeVersion Minimum="0.0.0"
                       Maximum="${VERSION}.0"
                       IncludeMinimum="yes"
-                      IncludeMaximum="no"
+                      IncludeMaximum="yes"
                       Property="OLDERVERSIONBEINGUPGRADED" />
     </Upgrade>
     <InstallExecuteSequence>
@@ -219,11 +225,20 @@ cat > "$BUILD_DIR/installer.wxs" <<WXS
                            Key="Software\\${MANUFACTURER}\\${INSTALL_DIR}"
                            Name="Installed"
                            Type="integer"
-                           Value="1"
-                           KeyPath="yes" />
+                           Value="1" />
+            <!-- KeyPath en el .exe y NO en el registro: Windows Installer
+                 decide si el componente esta instalado mirando su KeyPath. Con
+                 el KeyPath en una clave de registro, si la carpeta desaparece
+                 (antivirus, limpieza de disco) el registro sobrevive, el
+                 componente figura instalado y el MSI no repone el binario.
+                 Ese fue el estado exacto de Lo Del Cholo el 2026-07-30: clave
+                 apuntando a un JSON inexistente y Chrome tirando "Specified
+                 native messaging host not found". Con el KeyPath en el archivo,
+                 falta el archivo => componente roto => se reinstala. -->
             <File Id="filBinary"
                   Name="${BINARY_NAME}.exe"
-                  Source="${BUILD_DIR}/${BINARY_NAME}.exe" />
+                  Source="${BUILD_DIR}/${BINARY_NAME}.exe"
+                  KeyPath="yes" />
             <RemoveFolder Id="rmInstallDir" On="uninstall" />
           </Component>
 
@@ -234,11 +249,12 @@ cat > "$BUILD_DIR/installer.wxs" <<WXS
                            Key="Software\\${MANUFACTURER}\\${INSTALL_DIR}"
                            Name="ManifestInstalled"
                            Type="integer"
-                           Value="1"
-                           KeyPath="yes" />
+                           Value="1" />
+            <!-- Mismo motivo que cmpBinary: KeyPath en el JSON, no en el registro. -->
             <File Id="filManifest"
                   Name="${HOST_NAME}.json"
-                  Source="${BUILD_DIR}/${HOST_NAME}.json" />
+                  Source="${BUILD_DIR}/${HOST_NAME}.json"
+                  KeyPath="yes" />
             <!-- Script de fixup que reescribe el JSON con path absoluto en
                  postinstall (Chrome on Win requiere absoluto). VBScript en
                  lugar de PowerShell para compatibilidad con Win 7 (que viene
