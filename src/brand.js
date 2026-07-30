@@ -23,6 +23,10 @@ export const BRANDS = {
     // manifest en este nombre — Chrome lo busca cuando la extension hace
     // connectNative(NATIVE_HOST). Convencion: dominio invertido + ".print".
     native_host: "ar.mitiendapos.print",
+    // Carpeta donde el MSI deja el binario y el JSON, bajo %LOCALAPPDATA%.
+    // Tiene que coincidir con INSTALL_DIR de installers/build_installer_win_msi.sh:
+    // la usamos para decirle al cajero donde mirar cuando falla el host.
+    install_dir: "MiTiendaPrint",
     color: "#f97316" // orange-500
   },
   canchaya: {
@@ -30,6 +34,7 @@ export const BRANDS = {
     source_id: "canchaya-print",
     default_server: "https://canchaya.ar",
     native_host: "ar.canchaya.print",
+    install_dir: "CanchaYaPrint",
     color: "#BEFF00" // lime
   }
 }

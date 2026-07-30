@@ -341,13 +341,53 @@ async function submitRawPrintWithTarget(target, b64) {
 // respuesta y cierra. Cada nmSend levanta un proceso (Chrome reusa hasta
 // ~30s si el binario sigue vivo, pero como nosotros mandamos un mensaje y
 // cerramos, cada llamada es un round-trip simple).
+// Traduce los errores de Native Messaging de Chrome a algo accionable.
+//
+// Chrome devuelve strings en ingles y sin contexto. El 2026-07-30, en Lo Del
+// Cholo, el popup mostraba "Specified native messaging host not found." — con
+// eso nadie deduce que lo que faltaba era la carpeta del binario (el registro
+// estaba, apuntando a un JSON borrado). Se fueron 2h y una sesion de AnyDesk
+// en llegar a algo que la extension ya sabia.
+//
+// Ojo con la diferencia entre los dos errores principales:
+//  - "not found"  => no hay registro, o el JSON al que apunta no existe.
+//  - "forbidden"  => el registro y el JSON estan, pero el ID de esta extension
+//                    no figura en allowed_origins. Pasa al cargarla
+//                    descomprimida desde otra carpeta: el ID cambia.
+// Son problemas distintos y la solucion no se parece, por eso no los
+// unificamos en un mensaje generico.
+function diagnoseNativeError(raw) {
+  const msg = String(raw || "")
+  const host = CURRENT_BRAND.native_host
+  const dir = `%LOCALAPPDATA%\\${CURRENT_BRAND.install_dir}`
+
+  if (/not found/i.test(msg)) {
+    return `No se encuentra la app de impresión (${host}). ` +
+      `Revisá que exista la carpeta ${dir} con el programa adentro. ` +
+      `Si la carpeta no está, reinstalá la app desde el panel: Configuración → Impresoras.`
+  }
+  if (/forbidden/i.test(msg)) {
+    return `La app de impresión está instalada pero no tiene permiso para esta extensión ` +
+      `(ID ${chrome.runtime.id}). Pasa cuando se reinstala la extensión desde otra carpeta. ` +
+      `Reinstalá la app desde Configuración → Impresoras.`
+  }
+  if (/failed to start/i.test(msg)) {
+    return `La app de impresión está registrada pero no arranca. ` +
+      `Puede que el antivirus haya borrado el programa de ${dir}. Reinstalala desde Configuración → Impresoras.`
+  }
+  if (/exited|closed|cerrado/i.test(msg)) {
+    return `La app de impresión se cerró sola. Probá de nuevo; si sigue, reinstalala desde Configuración → Impresoras.`
+  }
+  return `${msg} (host: ${host})`
+}
+
 function nmSend(msg) {
   return new Promise((resolve, reject) => {
     let port
     try {
       port = chrome.runtime.connectNative(CURRENT_BRAND.native_host)
     } catch (e) {
-      return reject(new Error(`Native app no instalada (${CURRENT_BRAND.native_host}): ${e?.message || e}`))
+      return reject(new Error(diagnoseNativeError(e?.message || e)))
     }
     let settled = false
     port.onMessage.addListener((response) => {
@@ -359,8 +399,11 @@ function nmSend(msg) {
     port.onDisconnect.addListener(() => {
       if (settled) return
       settled = true
+      // Este es el camino que dispara el "Specified native messaging host not
+      // found": Chrome no rechaza el connectNative, abre el port y lo cierra
+      // enseguida con el error en lastError.
       const err = chrome.runtime.lastError?.message || "native port cerrado sin respuesta"
-      reject(new Error(err))
+      reject(new Error(diagnoseNativeError(err)))
     })
     try {
       port.postMessage(msg)
