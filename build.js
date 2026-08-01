@@ -49,16 +49,26 @@ function build(brand) {
     }
   }
 
-  // Stripear el campo `key` del manifest final: lo mantenemos en src/ para
-  // que el dev local (Chrome → "Cargar descomprimida") tenga ID estable
-  // (y los native messaging hosts sigan apuntando a ese ID), pero Chrome
-  // Web Store rechaza el upload si el manifest del .zip lleva `key`.
-  // Tira "No se admite el campo key en el archivo de manifesto" (verificado
-  // 2026-06-09 con primer intento de subida).
-  const manifestPath = path.join(out, "manifest.json")
-  const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"))
-  delete manifest.key
-  fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n")
+  // El campo `key` fija el ID de la extension. Es OBLIGATORIO para el paquete
+  // que instalamos a mano ("Cargar descomprimida"): sin el, Chrome deriva el
+  // ID de la carpeta y cambia en cada maquina, mientras que el manifest del
+  // native messaging host autoriza un ID fijo en allowed_origins. El
+  // resultado es "Access to the specified native messaging host is
+  // forbidden" y la extension no puede imprimir.
+  //
+  // Pasó en Minimercado El Tero el 2026-07-31: la extension quedo con ID
+  // mlboiemcipenibcnhoepdplemookpbah en vez de mjjbahhakjijjaebjifddiocmmoilflo.
+  //
+  // Solo se strippea para subir al Chrome Web Store, que rechaza el upload si
+  // el manifest lleva `key` ("No se admite el campo key en el archivo de
+  // manifesto", verificado 2026-06-09). Para eso: node build.js --store
+  const paraStore = process.argv.includes("--store")
+  if (paraStore) {
+    const manifestPath = path.join(out, "manifest.json")
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"))
+    delete manifest.key
+    fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n")
+  }
 
   // Patchear BRAND en brand.js y content.js (que tienen un default hardcoded).
   for (const f of ["brand.js", "content.js"]) {
