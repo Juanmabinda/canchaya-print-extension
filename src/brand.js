@@ -27,7 +27,11 @@ export const BRANDS = {
     // Tiene que coincidir con INSTALL_DIR de installers/build_installer_win_msi.sh:
     // la usamos para decirle al cajero donde mirar cuando falla el host.
     install_dir: "MiTiendaPrint",
-    color: "#f97316" // orange-500
+    color: "#f97316", // orange-500
+    color_hover: "#ea580c",
+    // Color del texto ARRIBA del color de marca. No se puede asumir blanco:
+    // el lime de CanchaYa con texto blanco no se lee.
+    on_color: "#ffffff"
   },
   canchaya: {
     display_name: "CanchaYa Print",
@@ -35,7 +39,9 @@ export const BRANDS = {
     default_server: "https://canchaya.ar",
     native_host: "ar.canchaya.print",
     install_dir: "CanchaYaPrint",
-    color: "#BEFF00" // lime
+    color: "#BEFF00", // lime
+    color_hover: "#a8e300",
+    on_color: "#111827"
   }
 }
 

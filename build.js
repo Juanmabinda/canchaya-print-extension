@@ -80,7 +80,53 @@ function build(brand) {
     fs.writeFileSync(p, patched)
   }
 
+  verificarMarca(brand, out)
+
   console.log(`✓ ${brand} → ${path.relative(__dirname, out)}/`)
+}
+
+// Rastros del OTRO brand en el paquete. Lo que el build patchea es una lista
+// de archivos escrita a mano, asi que cualquier archivo nuevo con la marca
+// escrita adentro sale mal y no se nota hasta instalarlo.
+//
+// Paso: popup.html tenia "Mi Tienda Print" y el naranja #f97316 hardcodeados.
+// Los DOS paquetes publicados en la Chrome Web Store abrian un popup que
+// decia Mi Tienda, tambien el de CanchaYa. Descubierto el 2026-08-08
+// instalando desde la tienda, con las dos ya publicadas.
+const RASTROS = {
+  mitienda: [ "CanchaYa", "canchaya", "#BEFF00", "#beff00" ],
+  canchaya: [ "Mi Tienda", "mitienda", "#f97316", "#ea580c" ]
+}
+
+// brand.js lleva la tabla con los dos brands a proposito — es la fuente de
+// verdad. El resto del paquete no tiene por que nombrar al otro.
+const EXENTOS = new Set([ "brand.js" ])
+
+function verificarMarca(brand, dir) {
+  const problemas = []
+
+  const recorrer = (d) => {
+    for (const entry of fs.readdirSync(d, { withFileTypes: true })) {
+      const p = path.join(d, entry.name)
+      if (entry.isDirectory()) { recorrer(p); continue }
+      if (EXENTOS.has(entry.name)) continue
+      if (!/\.(js|html|json|css)$/.test(entry.name)) continue
+
+      const txt = fs.readFileSync(p, "utf8")
+      for (const rastro of RASTROS[brand]) {
+        if (txt.includes(rastro)) {
+          problemas.push(`  ${path.relative(dir, p)} menciona "${rastro}"`)
+        }
+      }
+    }
+  }
+  recorrer(dir)
+
+  if (problemas.length) {
+    console.error(`\n✗ El paquete de ${brand} tiene rastros del otro brand:\n${problemas.join("\n")}\n`)
+    console.error("La marca tiene que salir de brand.js (CURRENT_BRAND), no estar escrita en el archivo.")
+    process.exit(1)
+  }
 }
 
 rmrf(DIST)

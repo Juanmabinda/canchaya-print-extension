@@ -1,20 +1,35 @@
 // Logica del popup. Habla solo con el service worker via chrome.runtime.sendMessage.
 
+import { CURRENT_BRAND } from "./brand.js"
+
 const $ = (id) => document.getElementById(id)
 
-// Hosts validos del POS — coinciden con host_permissions del manifest.
-// Cuando el popup se abre, leemos la URL de la tab activa y, si matchea
-// un host del POS, usamos ese origen como server. Asi el cajero no
-// tiene que elegir entre prod / staging manualmente — se detecta del
-// browser.
-const POS_HOSTS = [
-  "mitiendapos.com.ar",
-  "staging.mitiendapos.com.ar",
-  "canchaya.ar",
-  "staging.canchaya.ar",
-  "canchalibre.app",
-  "staging.canchalibre.app"
-]
+// Nombre y colores salen de brand.js, que es el unico archivo que el build
+// parchea. Antes estaban escritos a mano aca al lado, en popup.html, y los DOS
+// paquetes publicados en la Chrome Web Store abrian el mismo popup con la
+// misma marca y el mismo naranja. Reportado 2026-08-08 instalando desde la
+// tienda. build.js ahora falla si un archivo nombra a la marca ajena.
+function aplicarMarca() {
+  document.title = CURRENT_BRAND.display_name
+  $("brand-name").textContent = CURRENT_BRAND.display_name
+
+  const raiz = document.documentElement.style
+  raiz.setProperty("--brand", CURRENT_BRAND.color)
+  raiz.setProperty("--brand-hover", CURRENT_BRAND.color_hover)
+  raiz.setProperty("--on-brand", CURRENT_BRAND.on_color)
+}
+
+// Hosts validos del POS. Cuando el popup se abre, leemos la URL de la tab
+// activa y, si matchea, usamos ese origen como server: el cajero no tiene que
+// elegir entre prod y staging a mano.
+//
+// Salen del manifest, que ya es por brand, en vez de una lista escrita aca.
+// Escrita a mano tenia los dominios de los dos productos, asi que cada
+// paquete se daba por valido en el POS del otro — y ademas habia que
+// acordarse de tocarla cada vez que cambian los host_permissions.
+const POS_HOSTS = (chrome.runtime.getManifest().host_permissions || [])
+  .map((patron) => { try { return new URL(patron.replace(/\*$/, "")).host } catch { return null } })
+  .filter(Boolean)
 
 let detectedServer = null  // origen autodetectado, null si no hay tab POS
 
@@ -175,6 +190,10 @@ $("test-btn").addEventListener("click", async () => {
 })
 
 async function init() {
+  // Primero la marca: es sincronica y evita que el popup se vea un instante
+  // con el nombre vacio mientras se resuelven los await de abajo.
+  aplicarMarca()
+
   detectedServer = await detectServerFromActiveTab()
   if (detectedServer) {
     $("detected-server").textContent = `📡 ${new URL(detectedServer).host}`

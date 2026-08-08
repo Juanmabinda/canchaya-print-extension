@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
-  <Product Id="41B78F23-6E17-4DE4-B43D-166DFD9AD7E1"
+  <Product Id="4856718A-FB11-40AA-9EA6-94D68CD92B93"
            Name="Mi Tienda Print Agent"
            Language="1033"
-           Version="0.10.14.0"
+           Version="0.10.15.0"
            Manufacturer="Mi Tienda POS"
            UpgradeCode="3a5e1f02-7c44-4d97-9d3b-3a0c1e9f5b40">
 
@@ -14,12 +14,18 @@
 
     <!-- Upgrade explicito (mas portable que MajorUpgrade en wixl): el viejo
          MSI con mismo UpgradeCode se desinstala automaticamente cuando se
-         instala uno nuevo con version mayor. -->
+         instala uno nuevo con version mayor.
+
+         IncludeMaximum="yes" para que reinstalar la MISMA version tambien
+         desinstale la vieja y copie todo de nuevo. Con "no", volver a correr
+         el mismo MSI caia en maintenance mode y salia en silencio sin tocar un
+         archivo: el usuario veia la ventana cerrarse en un segundo y nada
+         cambiaba. Lo Del Cholo 2026-07-30. -->
     <Upgrade Id="3a5e1f02-7c44-4d97-9d3b-3a0c1e9f5b40">
       <UpgradeVersion Minimum="0.0.0"
-                      Maximum="0.10.14.0"
+                      Maximum="0.10.15.0"
                       IncludeMinimum="yes"
-                      IncludeMaximum="no"
+                      IncludeMaximum="yes"
                       Property="OLDERVERSIONBEINGUPGRADED" />
     </Upgrade>
     <InstallExecuteSequence>
@@ -38,32 +44,42 @@
         <Directory Id="INSTALLDIR" Name="MiTiendaPrint">
 
           <Component Id="cmpBinary"
-                     Guid="2EF3A2B3-5BC8-4F21-B62B-692E3CFE3F72"
-                     Win64="yes">
+                     Guid="408D63DC-40CE-4DAA-B190-B42057BD746F"
+                     Win64="no">
             <RegistryValue Root="HKCU"
                            Key="Software\Mi Tienda POS\MiTiendaPrint"
                            Name="Installed"
                            Type="integer"
-                           Value="1"
-                           KeyPath="yes" />
+                           Value="1" />
+            <!-- KeyPath en el .exe y NO en el registro: Windows Installer
+                 decide si el componente esta instalado mirando su KeyPath. Con
+                 el KeyPath en una clave de registro, si la carpeta desaparece
+                 (antivirus, limpieza de disco) el registro sobrevive, el
+                 componente figura instalado y el MSI no repone el binario.
+                 Ese fue el estado exacto de Lo Del Cholo el 2026-07-30: clave
+                 apuntando a un JSON inexistente y Chrome tirando "Specified
+                 native messaging host not found". Con el KeyPath en el archivo,
+                 falta el archivo => componente roto => se reinstala. -->
             <File Id="filBinary"
                   Name="mitienda-print.exe"
-                  Source="/Users/andress/juanma/canchaya-print-extension/installers/build/msi-mitienda/mitienda-print.exe" />
+                  Source="/Users/andress/juanma/canchaya-print-extension/installers/build/msi-mitienda/mitienda-print.exe"
+                  KeyPath="yes" />
             <RemoveFolder Id="rmInstallDir" On="uninstall" />
           </Component>
 
           <Component Id="cmpManifest"
-                     Guid="D1C4D6BD-C411-4752-BA31-067742A8CB73"
-                     Win64="yes">
+                     Guid="3801907D-EF4E-49A7-B717-A54950E09FC4"
+                     Win64="no">
             <RegistryValue Root="HKCU"
                            Key="Software\Mi Tienda POS\MiTiendaPrint"
                            Name="ManifestInstalled"
                            Type="integer"
-                           Value="1"
-                           KeyPath="yes" />
+                           Value="1" />
+            <!-- Mismo motivo que cmpBinary: KeyPath en el JSON, no en el registro. -->
             <File Id="filManifest"
                   Name="ar.mitiendapos.print.json"
-                  Source="/Users/andress/juanma/canchaya-print-extension/installers/build/msi-mitienda/ar.mitiendapos.print.json" />
+                  Source="/Users/andress/juanma/canchaya-print-extension/installers/build/msi-mitienda/ar.mitiendapos.print.json"
+                  KeyPath="yes" />
             <!-- Script de fixup que reescribe el JSON con path absoluto en
                  postinstall (Chrome on Win requiere absoluto). VBScript en
                  lugar de PowerShell para compatibilidad con Win 7 (que viene
@@ -76,8 +92,8 @@
           <!-- Tres entries de registry, uno por navegador. KeyPath en el
                propio RegistryValue para que wix lo trackee. -->
           <Component Id="cmpRegChrome"
-                     Guid="09F0555C-70D5-4A82-8852-95E56E03DA5E"
-                     Win64="yes">
+                     Guid="0A9D5DA4-2E74-4C7A-AA5C-27B83C564496"
+                     Win64="no">
             <RegistryKey Root="HKCU"
                          Key="Software\Google\Chrome\NativeMessagingHosts\ar.mitiendapos.print">
               <RegistryValue Type="string"
@@ -87,8 +103,8 @@
           </Component>
 
           <Component Id="cmpRegEdge"
-                     Guid="B8AAA4D9-0B37-43D7-91CB-E76F611E4908"
-                     Win64="yes">
+                     Guid="76404D66-DE55-4B5E-BD34-F03B4259E5F9"
+                     Win64="no">
             <RegistryKey Root="HKCU"
                          Key="Software\Microsoft\Edge\NativeMessagingHosts\ar.mitiendapos.print">
               <RegistryValue Type="string"
@@ -98,8 +114,8 @@
           </Component>
 
           <Component Id="cmpRegBrave"
-                     Guid="22FBD9B3-BC7F-4C65-9BFC-C945EF0F95ED"
-                     Win64="yes">
+                     Guid="790CE07A-9F56-43D0-A49A-28B846E36EE7"
+                     Win64="no">
             <RegistryKey Root="HKCU"
                          Key="Software\BraveSoftware\Brave-Browser\NativeMessagingHosts\ar.mitiendapos.print">
               <RegistryValue Type="string"

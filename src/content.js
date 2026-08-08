@@ -1,22 +1,27 @@
-// Content script — corre en cada pagina del POS (mitiendapos.com.ar).
-// Hace de puente entre window.postMessage del POS y el service worker.
+// Content script — corre en cada pagina del POS. Hace de puente entre
+// window.postMessage del POS y el service worker.
+//
+// Los ejemplos de abajo usan `<brand>-print` a proposito: este archivo se
+// empaqueta para los dos productos y el brand lo inyecta el build. Escribir
+// uno de los dos nombres aca es lo que hizo que los dos paquetes salieran con
+// la misma marca (ver build.js). El SOURCE real sale del BRAND de mas abajo.
 //
 // La web del POS detecta la extension asi:
-//   window.postMessage({ source: "mitienda-print", type: "PING" }, "*")
+//   window.postMessage({ source: "<brand>-print", type: "PING" }, "*")
 // y escucha la respuesta. Si llega un PONG, hay extension instalada y el
 // POS puede mostrar la UI "modo extension". Si no llega, fallback al
 // agente standalone como hoy.
 //
 // Para imprimir el POS hace:
 //   window.postMessage({
-//     source: "mitienda-print",
+//     source: "<brand>-print",
 //     type: "PRINT_JOB",
 //     payload: { title, content, device_id? }
 //   }, "*")
 // Y el content script lo reenvia al service worker.
 
-// El BRAND lo inyecta el build script. Para development sin build,
-// fallback a "mitienda".
+// El BRAND lo inyecta el build script; el valor de aca es solo el default de
+// development sin buildear.
 const BRAND = "mitienda"
 const SOURCE = `${BRAND}-print`
 const RESPONSE_SOURCE = `${BRAND}-print-response`

@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
-  <Product Id="93A6C507-EF13-4F08-84BF-9738EC12FD2C"
+  <Product Id="8F20A338-D2E6-4F5F-93A2-4FA6D5474BBC"
            Name="CanchaYa Print Agent"
            Language="1033"
-           Version="0.10.14.0"
+           Version="0.10.15.0"
            Manufacturer="CanchaYa"
            UpgradeCode="6c2d5a91-bf38-4612-a8d4-7e94d2c5b1c8">
 
@@ -14,12 +14,18 @@
 
     <!-- Upgrade explicito (mas portable que MajorUpgrade en wixl): el viejo
          MSI con mismo UpgradeCode se desinstala automaticamente cuando se
-         instala uno nuevo con version mayor. -->
+         instala uno nuevo con version mayor.
+
+         IncludeMaximum="yes" para que reinstalar la MISMA version tambien
+         desinstale la vieja y copie todo de nuevo. Con "no", volver a correr
+         el mismo MSI caia en maintenance mode y salia en silencio sin tocar un
+         archivo: el usuario veia la ventana cerrarse en un segundo y nada
+         cambiaba. Lo Del Cholo 2026-07-30. -->
     <Upgrade Id="6c2d5a91-bf38-4612-a8d4-7e94d2c5b1c8">
       <UpgradeVersion Minimum="0.0.0"
-                      Maximum="0.10.14.0"
+                      Maximum="0.10.15.0"
                       IncludeMinimum="yes"
-                      IncludeMaximum="no"
+                      IncludeMaximum="yes"
                       Property="OLDERVERSIONBEINGUPGRADED" />
     </Upgrade>
     <InstallExecuteSequence>
@@ -38,32 +44,42 @@
         <Directory Id="INSTALLDIR" Name="CanchaYaPrint">
 
           <Component Id="cmpBinary"
-                     Guid="14CF52E1-FACD-4EE7-BCE6-2964BA9F8F18"
-                     Win64="yes">
+                     Guid="3C92CF5F-2178-44A6-81C3-A266F1043C31"
+                     Win64="no">
             <RegistryValue Root="HKCU"
                            Key="Software\CanchaYa\CanchaYaPrint"
                            Name="Installed"
                            Type="integer"
-                           Value="1"
-                           KeyPath="yes" />
+                           Value="1" />
+            <!-- KeyPath en el .exe y NO en el registro: Windows Installer
+                 decide si el componente esta instalado mirando su KeyPath. Con
+                 el KeyPath en una clave de registro, si la carpeta desaparece
+                 (antivirus, limpieza de disco) el registro sobrevive, el
+                 componente figura instalado y el MSI no repone el binario.
+                 Ese fue el estado exacto de Lo Del Cholo el 2026-07-30: clave
+                 apuntando a un JSON inexistente y Chrome tirando "Specified
+                 native messaging host not found". Con el KeyPath en el archivo,
+                 falta el archivo => componente roto => se reinstala. -->
             <File Id="filBinary"
                   Name="canchaya-print.exe"
-                  Source="/Users/andress/juanma/canchaya-print-extension/installers/build/msi-canchaya/canchaya-print.exe" />
+                  Source="/Users/andress/juanma/canchaya-print-extension/installers/build/msi-canchaya/canchaya-print.exe"
+                  KeyPath="yes" />
             <RemoveFolder Id="rmInstallDir" On="uninstall" />
           </Component>
 
           <Component Id="cmpManifest"
-                     Guid="073DD629-D98C-4615-B9DF-E2FBE0E9DF34"
-                     Win64="yes">
+                     Guid="474A3AEE-114E-41E0-9D86-48CBD9BCB2F7"
+                     Win64="no">
             <RegistryValue Root="HKCU"
                            Key="Software\CanchaYa\CanchaYaPrint"
                            Name="ManifestInstalled"
                            Type="integer"
-                           Value="1"
-                           KeyPath="yes" />
+                           Value="1" />
+            <!-- Mismo motivo que cmpBinary: KeyPath en el JSON, no en el registro. -->
             <File Id="filManifest"
                   Name="ar.canchaya.print.json"
-                  Source="/Users/andress/juanma/canchaya-print-extension/installers/build/msi-canchaya/ar.canchaya.print.json" />
+                  Source="/Users/andress/juanma/canchaya-print-extension/installers/build/msi-canchaya/ar.canchaya.print.json"
+                  KeyPath="yes" />
             <!-- Script de fixup que reescribe el JSON con path absoluto en
                  postinstall (Chrome on Win requiere absoluto). VBScript en
                  lugar de PowerShell para compatibilidad con Win 7 (que viene
@@ -76,8 +92,8 @@
           <!-- Tres entries de registry, uno por navegador. KeyPath en el
                propio RegistryValue para que wix lo trackee. -->
           <Component Id="cmpRegChrome"
-                     Guid="536F1563-EAF0-42F2-B655-01C2AAF1F40A"
-                     Win64="yes">
+                     Guid="CC5B1FF2-B84E-4788-B559-EC1B08C2DA4F"
+                     Win64="no">
             <RegistryKey Root="HKCU"
                          Key="Software\Google\Chrome\NativeMessagingHosts\ar.canchaya.print">
               <RegistryValue Type="string"
@@ -87,8 +103,8 @@
           </Component>
 
           <Component Id="cmpRegEdge"
-                     Guid="22BC6CC2-700F-4240-88F0-D169EBF341E9"
-                     Win64="yes">
+                     Guid="673B00CC-2826-45DE-AB93-D6AA992DCD3F"
+                     Win64="no">
             <RegistryKey Root="HKCU"
                          Key="Software\Microsoft\Edge\NativeMessagingHosts\ar.canchaya.print">
               <RegistryValue Type="string"
@@ -98,8 +114,8 @@
           </Component>
 
           <Component Id="cmpRegBrave"
-                     Guid="C54420DA-76AA-44AA-80B5-D720D1C14AB6"
-                     Win64="yes">
+                     Guid="711A08B5-8C1F-4B70-BE6A-A84E5B075917"
+                     Win64="no">
             <RegistryKey Root="HKCU"
                          Key="Software\BraveSoftware\Brave-Browser\NativeMessagingHosts\ar.canchaya.print">
               <RegistryValue Type="string"
