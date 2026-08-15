@@ -30,7 +30,7 @@ case "$BRAND" in
     INSTALL_DIR="MiTiendaPrint"
     BINARY_NAME="mitienda-print"
     HOST_NAME="ar.mitiendapos.print"
-    EXT_ID="mjjbahhakjijjaebjifddiocmmoilflo"
+    EXT_IDS="llphfjljdecjaicjfoghfdidjjeceomc mjjbahhakjijjaebjifddiocmmoilflo"
     DEFAULT_SERVER="https://mitiendapos.com.ar"
     BRAND_LDFLAGS="-X main.defaultServer=https://mitiendapos.com.ar -X main.brandName=Mi\\ Tienda -X main.brandSlug=mitienda-print -X main.brandEnvVar=MITIENDA_URL -X main.brandID=mitienda -X main.brandHomepage=https://mitiendapos.com.ar -X main.brandTokenEnvVar=MITIENDA_AGENT_TOKEN -X main.brandManagedEnvVar=MITIENDA_AGENT_MANAGED"
     ;;
@@ -39,7 +39,7 @@ case "$BRAND" in
     INSTALL_DIR="CanchaYaPrint"
     BINARY_NAME="canchaya-print"
     HOST_NAME="ar.canchaya.print"
-    EXT_ID="nblbfplhkfcmmpilpamdcholgjkjpflg"
+    EXT_IDS="jjlbdkegpbhclnkjldeaepgfgpkigled nblbfplhkfcmmpilpamdcholgjkjpflg"
     DEFAULT_SERVER="https://canchaya.ar"
     BRAND_LDFLAGS="-X main.defaultServer=https://canchaya.ar -X main.brandName=CanchaYa -X main.brandSlug=canchaya-print -X main.brandEnvVar=CANCHAYA_URL -X main.brandID=canchaya -X main.brandHomepage=https://canchaya.ar -X main.brandTokenEnvVar=CANCHAYA_AGENT_TOKEN -X main.brandManagedEnvVar=CANCHAYA_AGENT_MANAGED"
     ;;
@@ -89,6 +89,14 @@ ls -la "$BUILD_DIR/$BINARY_NAME.exe"
 
 # 2. Genera el .nsi inline. El installer corre como usuario actual (HKCU,
 # %LOCALAPPDATA%) — no requiere admin. Eso evita el prompt UAC.
+# Los origins para NSIS. Las comillas van escapadas como $\" porque el .nsi
+# las mete adentro de un string entre comillas.
+ORIGENES_NSIS=""
+for id in $EXT_IDS; do
+  [ -n "$ORIGENES_NSIS" ] && ORIGENES_NSIS="${ORIGENES_NSIS}, "
+  ORIGENES_NSIS="${ORIGENES_NSIS}\$\\\"chrome-extension://${id}/\$\\\""
+done
+
 cat > "$BUILD_DIR/installer.nsi" <<NSI
 ; NSIS installer para $DISPLAY Native Messaging Agent.
 ; Instala el binario en %LOCALAPPDATA%\\$INSTALL_DIR\\ y registra el NM host.
@@ -98,7 +106,7 @@ cat > "$BUILD_DIR/installer.nsi" <<NSI
 !define INSTALL_FOLDER "$INSTALL_DIR"
 !define BINARY_NAME "$BINARY_NAME.exe"
 !define HOST_NAME "$HOST_NAME"
-!define EXT_ID "$EXT_ID"
+!define ORIGENES_JSON "$ORIGENES_NSIS"
 
 Name "\${APP_NAME}"
 OutFile "$OUT_DIR\\${INSTALL_DIR}Agent-${VERSION}.exe"
@@ -125,7 +133,7 @@ Section
   FileWrite \$0 '  "description": "\${APP_NAME} Native Messaging Host",\$\\n'
   FileWrite \$0 '  "path": "\$INSTDIR\\\\\${BINARY_NAME}",\$\\n'
   FileWrite \$0 '  "type": "stdio",\$\\n'
-  FileWrite \$0 '  "allowed_origins": ["chrome-extension://\${EXT_ID}/"]\$\\n'
+  FileWrite \$0 '  "allowed_origins": [\${ORIGENES_JSON}]\$\\n'
   FileWrite \$0 '}\$\\n'
   FileClose \$0
 

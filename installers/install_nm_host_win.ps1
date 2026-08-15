@@ -20,13 +20,23 @@ param(
 # Con la key fija el ID NO cambia entre dev/staging/prod ni entre maquinas
 # — siempre es el mismo. El cliente NO tiene que pegar nada: el installer
 # (.msi) llama a este script con el brand correcto y listo.
+# DOS ids por marca, y hacen falta los dos.
+#
+# El manifest lleva una "key" RSA que fija el ID cuando la extension se carga
+# descomprimida. Al subirla al Chrome Web Store esa key se strippea (ver
+# build.js --store) y Google le asigna OTRO id. Autorizando solo el de dev, el
+# comerciante que instala desde la Store recibe "la app esta instalada pero no
+# tiene permiso para esta extension" y no puede imprimir.
+#
+# Los dos y no solo el de la Store: hay PCs con la version descomprimida
+# todavia, y sacarles el viejo les rompe la impresion.
 if ($Brand -eq "mitienda") {
   $HostName = "ar.mitiendapos.print"
-  $ExtensionId = "mjjbahhakjijjaebjifddiocmmoilflo"
+  $ExtensionIds = @("llphfjljdecjaicjfoghfdidjjeceomc", "mjjbahhakjijjaebjifddiocmmoilflo")
   $BinaryDefault = "$env:LOCALAPPDATA\MiTiendaPrint\mitienda-print.exe"
 } elseif ($Brand -eq "canchaya") {
   $HostName = "ar.canchaya.print"
-  $ExtensionId = "nblbfplhkfcmmpilpamdcholgjkjpflg"
+  $ExtensionIds = @("jjlbdkegpbhclnkjldeaepgfgpkigled", "nblbfplhkfcmmpilpamdcholgjkjpflg")
   $BinaryDefault = "$env:LOCALAPPDATA\CanchaYaPrint\canchaya-print.exe"
 } else {
   Write-Host "Brand invalido: $Brand. Usar 'mitienda' o 'canchaya'."
@@ -54,7 +64,7 @@ $Manifest = @{
   description = "$Brand Print Native Messaging Host"
   path        = $BinaryPath
   type        = "stdio"
-  allowed_origins = @("chrome-extension://$ExtensionId/")
+  allowed_origins = @($ExtensionIds | ForEach-Object { "chrome-extension://$_/" })
 }
 $Manifest | ConvertTo-Json -Depth 5 | Set-Content -Path $ManifestPath -Encoding UTF8
 

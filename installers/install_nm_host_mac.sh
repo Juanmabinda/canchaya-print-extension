@@ -17,15 +17,25 @@ BRAND="${1:-mitienda}"  # mitienda o canchaya
 # — siempre es el mismo. El cliente NO tiene que pegar nada: el installer
 # (.pkg / .msi) llama a este script con el brand correcto y listo.
 case "$BRAND" in
+# DOS ids por marca, y hacen falta los dos.
+#
+# El manifest de la extension lleva una "key" RSA que fija el ID cuando se
+# carga descomprimida. Al subirla al Chrome Web Store esa key se strippea (ver
+# build.js --store) y Google le asigna OTRO id. Autorizando solo el de dev, el
+# comerciante que instala desde la Store recibe "la app esta instalada pero no
+# tiene permiso para esta extension" y no puede imprimir.
+#
+# Los dos y no solo el de la Store: hay PCs con la version descomprimida
+# todavia, y sacarles el viejo les rompe la impresion.
   mitienda)
     HOST_NAME="ar.mitiendapos.print"
     BINARY_NAME="mitienda-print"
-    EXT_ID="mjjbahhakjijjaebjifddiocmmoilflo"
+    EXT_IDS="llphfjljdecjaicjfoghfdidjjeceomc mjjbahhakjijjaebjifddiocmmoilflo"
     ;;
   canchaya)
     HOST_NAME="ar.canchaya.print"
     BINARY_NAME="canchaya-print"
-    EXT_ID="nblbfplhkfcmmpilpamdcholgjkjpflg"
+    EXT_IDS="jjlbdkegpbhclnkjldeaepgfgpkigled nblbfplhkfcmmpilpamdcholgjkjpflg"
     ;;
   *)
     echo "Brand invalido: $BRAND. Usar 'mitienda' o 'canchaya'."
@@ -46,6 +56,13 @@ fi
 TARGET_DIR="$HOME/Library/Application Support/Google/Chrome/NativeMessagingHosts"
 mkdir -p "$TARGET_DIR"
 
+# La lista de origins, un id por linea y con la coma donde va.
+ORIGENES=""
+for id in $EXT_IDS; do
+  [ -n "$ORIGENES" ] && ORIGENES="${ORIGENES},"$'\n'
+  ORIGENES="${ORIGENES}    \"chrome-extension://${id}/\""
+done
+
 cat > "$TARGET_DIR/${HOST_NAME}.json" <<EOF
 {
   "name": "${HOST_NAME}",
@@ -53,7 +70,7 @@ cat > "$TARGET_DIR/${HOST_NAME}.json" <<EOF
   "path": "${BINARY_PATH}",
   "type": "stdio",
   "allowed_origins": [
-    "chrome-extension://${EXT_ID}/"
+${ORIGENES}
   ]
 }
 EOF
@@ -62,6 +79,6 @@ echo "✓ Native Messaging Host registrado"
 echo "  Host: ${HOST_NAME}"
 echo "  Binario: ${BINARY_PATH}"
 echo "  Manifest: ${TARGET_DIR}/${HOST_NAME}.json"
-echo "  Extension permitida: ${EXT_ID}"
+echo "  Extensiones permitidas: ${EXT_IDS}"
 echo ""
 echo "Reiniciá Chrome para que tome el cambio (o cerrá el popup y abrilo de nuevo)."

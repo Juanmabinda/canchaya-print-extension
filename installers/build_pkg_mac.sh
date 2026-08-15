@@ -69,14 +69,18 @@ set -e
 # Como la key esta hardcodeada, el ID NO cambia entre dev/prod ni entre
 # instalaciones — siempre es el mismo. Por eso no hay que pedirle nada al
 # cliente.
-EXT_ID_MITIENDA="mjjbahhakjijjaebjifddiocmmoilflo"
-EXT_ID_CANCHAYA="nblbfplhkfcmmpilpamdcholgjkjpflg"
+# El primero es el de la Chrome Web Store, el segundo el de la version
+# descomprimida (que la "key" del manifest fija). Hacen falta los dos: la key
+# se strippea al subir a la Store y Google asigna otro id, asi que autorizando
+# solo uno la mitad de las instalaciones no puede imprimir.
+EXT_IDS_MITIENDA="llphfjljdecjaicjfoghfdidjjeceomc mjjbahhakjijjaebjifddiocmmoilflo"
+EXT_IDS_CANCHAYA="jjlbdkegpbhclnkjldeaepgfgpkigled nblbfplhkfcmmpilpamdcholgjkjpflg"
 
 BRAND="$BRAND"
 HOST_NAME="$BUNDLE_ID"
 case "\$BRAND" in
-  mitienda) HOST_NAME="ar.mitiendapos.print"; EXT_ID="\$EXT_ID_MITIENDA" ;;
-  canchaya) HOST_NAME="ar.canchaya.print";    EXT_ID="\$EXT_ID_CANCHAYA" ;;
+  mitienda) HOST_NAME="ar.mitiendapos.print"; EXT_IDS="\$EXT_IDS_MITIENDA" ;;
+  canchaya) HOST_NAME="ar.canchaya.print";    EXT_IDS="\$EXT_IDS_CANCHAYA" ;;
 esac
 
 BINARY_PATH="/Library/Application Support/$INSTALL_DIR_REL/$BINARY_NAME"
@@ -85,6 +89,12 @@ BINARY_PATH="/Library/Application Support/$INSTALL_DIR_REL/$BINARY_NAME"
 # \$HOME puede ser /var/root — usamos USER_HOME del entorno o getent.
 TARGET_USER="\${USER:-\$(stat -f '%Su' /dev/console)}"
 USER_HOME=\$(eval echo "~\$TARGET_USER")
+
+ORIGENES_JSON=""
+for id in \$EXT_IDS; do
+  [ -n "\$ORIGENES_JSON" ] && ORIGENES_JSON="\${ORIGENES_JSON}, "
+  ORIGENES_JSON="\${ORIGENES_JSON}\"chrome-extension://\${id}/\""
+done
 
 # Chrome.
 CHROME_DIR="\$USER_HOME/Library/Application Support/Google/Chrome/NativeMessagingHosts"
@@ -95,7 +105,7 @@ cat > "\$CHROME_DIR/\$HOST_NAME.json" <<EOF
   "description": "$DISPLAY Native Messaging Host",
   "path": "\$BINARY_PATH",
   "type": "stdio",
-  "allowed_origins": ["chrome-extension://\$EXT_ID/"]
+  "allowed_origins": [\$ORIGENES_JSON]
 }
 EOF
 chown "\$TARGET_USER" "\$CHROME_DIR/\$HOST_NAME.json"

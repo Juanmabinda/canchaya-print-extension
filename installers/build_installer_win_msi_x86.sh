@@ -34,7 +34,7 @@ case "$BRAND" in
     INSTALL_DIR="MiTiendaPrint"
     BINARY_NAME="mitienda-print"
     HOST_NAME="ar.mitiendapos.print"
-    EXT_ID="mjjbahhakjijjaebjifddiocmmoilflo"
+    EXT_IDS="llphfjljdecjaicjfoghfdidjjeceomc mjjbahhakjijjaebjifddiocmmoilflo"
     DEFAULT_SERVER="https://mitiendapos.com.ar"
     MANUFACTURER="Mi Tienda POS"
     LDFLAGS_BRAND="-X main.defaultServer=https://mitiendapos.com.ar -X 'main.brandName=Mi Tienda' -X main.brandSlug=mitienda-print -X main.brandEnvVar=MITIENDA_URL -X main.brandID=mitienda -X main.brandHomepage=https://mitiendapos.com.ar -X main.brandTokenEnvVar=MITIENDA_AGENT_TOKEN -X main.brandManagedEnvVar=MITIENDA_AGENT_MANAGED"
@@ -47,7 +47,7 @@ case "$BRAND" in
     INSTALL_DIR="CanchaYaPrint"
     BINARY_NAME="canchaya-print"
     HOST_NAME="ar.canchaya.print"
-    EXT_ID="nblbfplhkfcmmpilpamdcholgjkjpflg"
+    EXT_IDS="jjlbdkegpbhclnkjldeaepgfgpkigled nblbfplhkfcmmpilpamdcholgjkjpflg"
     DEFAULT_SERVER="https://canchaya.ar"
     MANUFACTURER="CanchaYa"
     LDFLAGS_BRAND="-X main.defaultServer=https://canchaya.ar -X main.brandName=CanchaYa -X main.brandSlug=canchaya-print -X main.brandEnvVar=CANCHAYA_URL -X main.brandID=canchaya -X main.brandHomepage=https://canchaya.ar -X main.brandTokenEnvVar=CANCHAYA_AGENT_TOKEN -X main.brandManagedEnvVar=CANCHAYA_AGENT_MANAGED"
@@ -86,13 +86,21 @@ ls -la "$BUILD_DIR/$BINARY_NAME.exe"
 #  - Un .ps1 que se ejecuta en postinstall y SOBREESCRIBE el JSON con el
 #    path absoluto resuelto del entorno del usuario.
 #  - CustomAction de wxs que invoca el .ps1.
+# Los origins en una linea, separados por coma: es un JSON chico y meterlo
+# formateado adentro del heredoc complica mas de lo que aclara.
+ORIGENES_JSON=""
+for id in $EXT_IDS; do
+  [ -n "$ORIGENES_JSON" ] && ORIGENES_JSON="${ORIGENES_JSON}, "
+  ORIGENES_JSON="${ORIGENES_JSON}\"chrome-extension://${id}/\""
+done
+
 cat > "$BUILD_DIR/${HOST_NAME}.json" <<JSON
 {
   "name": "${HOST_NAME}",
   "description": "${DISPLAY} Native Messaging Host",
   "path": "${BINARY_NAME}.exe",
   "type": "stdio",
-  "allowed_origins": ["chrome-extension://${EXT_ID}/"]
+  "allowed_origins": [${ORIGENES_JSON}]
 }
 JSON
 
@@ -111,18 +119,18 @@ If WScript.Arguments.Count > 0 Then
   brand = LCase(WScript.Arguments(0))
 End If
 
-Dim installDir, binaryName, hostName, extId, display
+Dim installDir, binaryName, hostName, extIds, display, origins, i
 If brand = "canchaya" Then
   installDir = "CanchaYaPrint"
   binaryName = "canchaya-print.exe"
   hostName = "ar.canchaya.print"
-  extId = "nblbfplhkfcmmpilpamdcholgjkjpflg"
+  extIds = Array("jjlbdkegpbhclnkjldeaepgfgpkigled", "nblbfplhkfcmmpilpamdcholgjkjpflg")
   display = "CanchaYa Print"
 Else
   installDir = "MiTiendaPrint"
   binaryName = "mitienda-print.exe"
   hostName = "ar.mitiendapos.print"
-  extId = "mjjbahhakjijjaebjifddiocmmoilflo"
+  extIds = Array("llphfjljdecjaicjfoghfdidjjeceomc", "mjjbahhakjijjaebjifddiocmmoilflo")
   display = "Mi Tienda Print"
 End If
 
@@ -150,7 +158,12 @@ json = json & "  ""name"": """ & hostName & """," & vbCrLf
 json = json & "  ""description"": """ & display & " Native Messaging Host""," & vbCrLf
 json = json & "  ""path"": """ & binPathJson & """," & vbCrLf
 json = json & "  ""type"": ""stdio""," & vbCrLf
-json = json & "  ""allowed_origins"": [""chrome-extension://" & extId & "/""]" & vbCrLf
+origins = ""
+For i = 0 To UBound(extIds)
+  If i > 0 Then origins = origins & ", "
+  origins = origins & """chrome-extension://" & extIds(i) & "/"""
+Next
+json = json & "  ""allowed_origins"": [" & origins & "]" & vbCrLf
 json = json & "}"
 
 Dim file
