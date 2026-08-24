@@ -8,18 +8,18 @@ If WScript.Arguments.Count > 0 Then
   brand = LCase(WScript.Arguments(0))
 End If
 
-Dim installDir, binaryName, hostName, extId, display
+Dim installDir, binaryName, hostName, extIds, display, origins, i
 If brand = "canchaya" Then
   installDir = "CanchaYaPrint"
   binaryName = "canchaya-print.exe"
   hostName = "ar.canchaya.print"
-  extId = "nblbfplhkfcmmpilpamdcholgjkjpflg"
+  extIds = Array("jjlbdkegpbhclnkjldeaepgfgpkigled", "nblbfplhkfcmmpilpamdcholgjkjpflg")
   display = "CanchaYa Print"
 Else
   installDir = "MiTiendaPrint"
   binaryName = "mitienda-print.exe"
   hostName = "ar.mitiendapos.print"
-  extId = "mjjbahhakjijjaebjifddiocmmoilflo"
+  extIds = Array("llphfjljdecjaicjfoghfdidjjeceomc", "mjjbahhakjijjaebjifddiocmmoilflo")
   display = "Mi Tienda Print"
 End If
 
@@ -47,7 +47,12 @@ json = json & "  ""name"": """ & hostName & """," & vbCrLf
 json = json & "  ""description"": """ & display & " Native Messaging Host""," & vbCrLf
 json = json & "  ""path"": """ & binPathJson & """," & vbCrLf
 json = json & "  ""type"": ""stdio""," & vbCrLf
-json = json & "  ""allowed_origins"": [""chrome-extension://" & extId & "/""]" & vbCrLf
+origins = ""
+For i = 0 To UBound(extIds)
+  If i > 0 Then origins = origins & ", "
+  origins = origins & """chrome-extension://" & extIds(i) & "/"""
+Next
+json = json & "  ""allowed_origins"": [" & origins & "]" & vbCrLf
 json = json & "}"
 
 Dim file

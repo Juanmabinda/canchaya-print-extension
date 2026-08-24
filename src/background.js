@@ -136,10 +136,27 @@ async function sendHeartbeat(baseUrl, token) {
   } catch (e) {
     console.debug(`[ext-bg] heartbeat LIST_PRINTERS err:`, e?.message || e)
   }
+
+  // Version del binario nativo. En modo extension no hay websocket, asi que
+  // este heartbeat es el UNICO lugar donde el server puede enterarse de que
+  // version corre el local. Sin ella la pantalla de Impresoras no puede decir
+  // quien necesita actualizar, y el QR de la cuenta no se imprime en el
+  // ticket: el server solo lo manda cuando sabe que el agente sabe rotularlo.
+  //
+  // Va en su propio try: si el binario no esta instalado, el heartbeat tiene
+  // que salir igual — el server necesita saber que la extension esta viva.
+  let agentVersion = null
+  try {
+    const pong = await nmSend({ type: "PING" })
+    agentVersion = pong?.version || null
+  } catch (e) {
+    console.debug(`[ext-bg] heartbeat PING err:`, e?.message || e)
+  }
+
   await fetch(`${baseUrl}/api/extension/heartbeat`, {
     method: "POST",
     headers: { "Accept": "application/json", "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
-    body: JSON.stringify({ printers })
+    body: JSON.stringify({ printers, agent_version: agentVersion })
   })
 }
 

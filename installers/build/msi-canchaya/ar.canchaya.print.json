@@ -3,5 +3,5 @@
   "description": "CanchaYa Print Native Messaging Host",
   "path": "canchaya-print.exe",
   "type": "stdio",
-  "allowed_origins": ["chrome-extension://nblbfplhkfcmmpilpamdcholgjkjpflg/"]
+  "allowed_origins": ["chrome-extension://jjlbdkegpbhclnkjldeaepgfgpkigled/", "chrome-extension://nblbfplhkfcmmpilpamdcholgjkjpflg/"]
 }
