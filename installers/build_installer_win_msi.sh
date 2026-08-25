@@ -64,15 +64,15 @@ OUT_DIR="$ROOT/installers/dist"
 rm -rf "$BUILD_DIR"
 mkdir -p "$BUILD_DIR" "$OUT_DIR"
 
-# 1. Cross-build el binario con Go 1.20 → corre desde Win7 SP1 hasta Win11.
-echo "==> Cross-compile $BINARY_NAME.exe (Go 1.20 → soporta Win7+)"
-pushd "$AGENT_REPO" > /dev/null
-LDFLAGS="-s -w $LDFLAGS_BRAND"
-GOOS=windows GOARCH=amd64 CGO_ENABLED=0 "$GO120" build \
-  -ldflags "$LDFLAGS" \
-  -o "$BUILD_DIR/$BINARY_NAME.exe" .
-popd > /dev/null
-ls -la "$BUILD_DIR/$BINARY_NAME.exe"
+# 1. El binario sale del release publicado, no se compila aca.
+#
+# Compilarlo aparte era la fuente del desfasaje: estos ldflags NO inyectaban
+# `main.version`, el binario quedaba en "dev", y shouldSkipAutoupdate() saltea
+# todo lo que diga "dev". O sea que cada maquina instalada por MSI nunca se
+# autoactualizaba, y el instalador quedaba clavado en su version para siempre
+# sin ningun error a la vista.
+"$ROOT/installers/bajar_binario_del_release.sh" "$BRAND" "$VERSION" win \
+  "$BUILD_DIR/$BINARY_NAME.exe"
 
 # 2. Manifest JSON del NM host.
 #

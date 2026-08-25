@@ -7,20 +7,39 @@
 #      mismo binario).
 #
 # Uso:
-#   ./build_pkg_mac.sh mitienda /path/al/binario/mitienda-print
-#   ./build_pkg_mac.sh canchaya /path/al/binario/canchaya-print
+#   ./build_pkg_mac.sh mitienda 0.11.1
+#   ./build_pkg_mac.sh mitienda /path/al/binario/mitienda-print 0.11.1
+#
+# Sin ruta al binario lo baja del release publicado, que es lo que conviene:
+# asi el .pkg entrega exactamente los mismos bytes que la flota se
+# autoinstala. Compilar uno aparte era lo que dejaba al instalador clavado
+# en una version vieja — ver bajar_binario_del_release.sh.
 #
 # Output: dist/<Brand>PrintAgent-X.Y.Z.pkg
 
 set -euo pipefail
 
+AQUI="$(cd "$(dirname "$0")" && pwd)"
 BRAND="${1:-}"
-BINARY_SRC="${2:-}"
-VERSION="${3:-0.10.4}"
 
-if [[ -z "$BRAND" || -z "$BINARY_SRC" ]]; then
-  echo "Uso: $0 <mitienda|canchaya> <ruta_al_binario> [version]"
+# Segundo argumento: si parece una version (1.2.3) es la version y el binario
+# se baja; si es una ruta, se usa esa. Compatible con como se venia llamando.
+if [[ "${2:-}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  VERSION="$2"
+  BINARY_SRC=""
+else
+  BINARY_SRC="${2:-}"
+  VERSION="${3:-0.10.4}"
+fi
+
+if [[ -z "$BRAND" ]]; then
+  echo "Uso: $0 <mitienda|canchaya> <version | ruta_al_binario> [version]"
   exit 1
+fi
+
+if [[ -z "$BINARY_SRC" ]]; then
+  BINARY_SRC="$(mktemp -d)/agente"
+  "$AQUI/bajar_binario_del_release.sh" "$BRAND" "$VERSION" mac "$BINARY_SRC"
 fi
 
 case "$BRAND" in

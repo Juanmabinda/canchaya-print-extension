@@ -59,13 +59,29 @@ case "$BRAND" in
     ;;
 esac
 
-BUILD_DIR="$ROOT/installers/build/msi-$BRAND"
+# -x86 en el nombre: compartia carpeta con el MSI de 64 bits, asi que el que
+# corria segundo pisaba el binario del primero. Cada script hace rm -rf de lo
+# suyo antes de empezar —los MSI salian bien— pero lo que queda en disco al
+# final es del ultimo que corrio, y eso hace imposible verificar despues cual
+# binario quedo empaquetado.
+BUILD_DIR="$ROOT/installers/build/msi-$BRAND-x86"
 OUT_DIR="$ROOT/installers/dist"
 rm -rf "$BUILD_DIR"
 mkdir -p "$BUILD_DIR" "$OUT_DIR"
 
 # 1. Cross-build el binario con Go 1.20 → corre desde Win7 SP1 hasta Win11.
-echo "==> Cross-compile $BINARY_NAME.exe (Go 1.20 → soporta Win7+)"
+#
+# Este SI compila local, al reves que el MSI de 64 bits (que baja el binario
+# del release). El release publica solo amd64, y el endpoint de version
+# tampoco distingue arquitectura: contesta lo mismo para cualquier Windows.
+# O sea que si este binario se autoactualizara, se bajaria el .exe de 64 bits
+# y la maquina de 32 se quedaria sin imprimir.
+#
+# Por eso aca NO se inyecta `main.version` a proposito: queda en "dev",
+# shouldSkipAutoupdate() lo saltea, y la maquina se queda con el binario que
+# le puso el instalador. Es deliberado — para moverle la version a un cliente
+# de 32 bits hay que reinstalarle el MSI.
+echo "==> Cross-compile $BINARY_NAME.exe (Go 1.20 → soporta Win7+, sin autoupdate)"
 pushd "$AGENT_REPO" > /dev/null
 LDFLAGS="-s -w $LDFLAGS_BRAND"
 GOOS=windows GOARCH=386 CGO_ENABLED=0 "$GO120" build \
