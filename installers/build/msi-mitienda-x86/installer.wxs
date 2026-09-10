@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
-  <Product Id="0B75551D-0E96-48AC-8B66-42F94CB98310"
+  <Product Id="518F2A6B-1349-4244-9B36-A854EF269C3C"
            Name="Mi Tienda Print Agent"
            Language="1033"
-           Version="0.11.1.0"
+           Version="0.11.2.0"
            Manufacturer="Mi Tienda POS"
            UpgradeCode="3a5e1f02-7c44-4d97-9d3b-3a0c1e9f5b40">
 
@@ -23,7 +23,7 @@
          cambiaba. Lo Del Cholo 2026-07-30. -->
     <Upgrade Id="3a5e1f02-7c44-4d97-9d3b-3a0c1e9f5b40">
       <UpgradeVersion Minimum="0.0.0"
-                      Maximum="0.11.1.0"
+                      Maximum="0.11.2.0"
                       IncludeMinimum="yes"
                       IncludeMaximum="yes"
                       Property="OLDERVERSIONBEINGUPGRADED" />
@@ -44,7 +44,7 @@
         <Directory Id="INSTALLDIR" Name="MiTiendaPrint">
 
           <Component Id="cmpBinary"
-                     Guid="A6239FD9-56B6-4956-9800-FC1E767FAEC4"
+                     Guid="A5ED8DCE-6855-4505-91D2-61DD4171FE90"
                      Win64="no">
             <RegistryValue Root="HKCU"
                            Key="Software\Mi Tienda POS\MiTiendaPrint"
@@ -68,7 +68,7 @@
           </Component>
 
           <Component Id="cmpManifest"
-                     Guid="6DA73AE6-BF41-41CE-8893-140B3D81F41B"
+                     Guid="F2D5B100-C640-4D99-9EE2-43B76F953B09"
                      Win64="no">
             <RegistryValue Root="HKCU"
                            Key="Software\Mi Tienda POS\MiTiendaPrint"
@@ -92,7 +92,7 @@
           <!-- Tres entries de registry, uno por navegador. KeyPath en el
                propio RegistryValue para que wix lo trackee. -->
           <Component Id="cmpRegChrome"
-                     Guid="45F24817-F030-42FD-BF34-72C0DC4021F0"
+                     Guid="0C1FCADE-9A48-40C9-B123-ED36492D261E"
                      Win64="no">
             <RegistryKey Root="HKCU"
                          Key="Software\Google\Chrome\NativeMessagingHosts\ar.mitiendapos.print">
@@ -103,7 +103,7 @@
           </Component>
 
           <Component Id="cmpRegEdge"
-                     Guid="7BB7BC55-1FD7-47B4-9F39-1E70FA4B0367"
+                     Guid="E872B41C-D64B-48BC-8802-68FD78FED837"
                      Win64="no">
             <RegistryKey Root="HKCU"
                          Key="Software\Microsoft\Edge\NativeMessagingHosts\ar.mitiendapos.print">
@@ -114,7 +114,7 @@
           </Component>
 
           <Component Id="cmpRegBrave"
-                     Guid="86BFA811-E6B0-4E45-BD22-0CE0A4A3560D"
+                     Guid="2244C4CD-1BFB-4E3D-8A13-8BAA1BAA36C0"
                      Win64="no">
             <RegistryKey Root="HKCU"
                          Key="Software\BraveSoftware\Brave-Browser\NativeMessagingHosts\ar.mitiendapos.print">
