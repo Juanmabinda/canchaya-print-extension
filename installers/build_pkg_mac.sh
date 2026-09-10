@@ -90,8 +90,27 @@ chmod 755 "$PAYLOAD_DIR/Library/Application Support/$INSTALL_DIR_REL/$BINARY_NAM
 # Se usa el HASH del certificado y no el nombre: hay dos "Developer ID
 # Application: Juan Manuel Binda" en el llavero y codesign corta con
 # "ambiguous (matches ... and ...)". El hash es uno solo.
-FIRMA="${APPLE_DEVELOPER_ID:-$(security find-identity -v -p codesigning 2>/dev/null \
-  | grep "Developer ID Application" | head -1 | awk '{print $2}')}"
+# La identidad de firma que dura MAS, no la primera que aparece.
+#
+# En el llavero puede haber varias con el mismo nombre —una vieja y una G2— y
+# `head -1` agarra cualquiera. El 10/09/2026 firmamos todo con la que vence en
+# febrero de 2027 teniendo al lado una valida hasta 2031: no rompe nada hoy y
+# en febrero deja de firmar sin avisar.
+identidad_que_dura_mas() {
+  local patron="$1" hash fin epoch mejor="" mejor_epoch=0
+  for hash in $(security find-identity -v 2>/dev/null | grep "$patron" | awk '{print $2}'); do
+    fin="$(security find-certificate -Z -p -a 2>/dev/null \
+      | awk -v h="$hash" 'BEGIN{RS="SHA-1 hash: "} index($0,h)==1{print}' \
+      | sed -n '/BEGIN CERT/,/END CERT/p' \
+      | openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2)"
+    [ -z "$fin" ] && continue
+    epoch="$(date -j -f "%b %e %T %Y %Z" "$fin" +%s 2>/dev/null || echo 0)"
+    if [ "$epoch" -gt "$mejor_epoch" ]; then mejor_epoch="$epoch"; mejor="$hash"; fi
+  done
+  echo "$mejor"
+}
+
+FIRMA="$(identidad_que_dura_mas "Developer ID Application")"
 if [ -n "$FIRMA" ]; then
   echo "==> Firmando con: $FIRMA"
   codesign --sign "$FIRMA" --options runtime --timestamp --force \
@@ -184,8 +203,7 @@ pkgbuild \
 
 # 4. Firma del instalador. Es otra identidad que la del binario: los .pkg se
 # firman con "Developer ID Installer", no con "Application".
-FIRMA_PKG="${APPLE_INSTALLER_ID:-$(security find-identity -v 2>/dev/null \
-  | grep "Developer ID Installer" | head -1 | awk '{print $2}')}"
+FIRMA_PKG="$(identidad_que_dura_mas "Developer ID Installer")"
 if [ -n "$FIRMA_PKG" ]; then
   echo "==> Firmando el instalador con: $FIRMA_PKG"
   productsign --sign "$FIRMA_PKG" "$PKG_OUT" "$PKG_OUT.firmado"
