@@ -190,6 +190,11 @@ if [ -n "$FIRMA_PKG" ]; then
   echo "==> Firmando el instalador con: $FIRMA_PKG"
   productsign --sign "$FIRMA_PKG" "$PKG_OUT" "$PKG_OUT.firmado"
   mv "$PKG_OUT.firmado" "$PKG_OUT"
+  echo "    Falta notarizar. Firmado NO alcanza: macOS igual muestra"
+  echo "    \"Apple no pudo verificar\" en todo lo que se descarga."
+  echo "      xcrun notarytool submit \"$PKG_OUT\" --apple-id ... --wait"
+  echo "      xcrun stapler staple \"$PKG_OUT\""
+  echo "    Las credenciales estan en canchaya-print-agent/.env"
 else
   echo "!! Sin identidad Developer ID Installer: el .pkg sale sin firmar." >&2
 fi
