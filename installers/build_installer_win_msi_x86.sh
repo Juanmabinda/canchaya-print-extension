@@ -72,23 +72,39 @@ mkdir -p "$BUILD_DIR" "$OUT_DIR"
 # 1. Cross-build el binario con Go 1.20 → corre desde Win7 SP1 hasta Win11.
 #
 # Este SI compila local, al reves que el MSI de 64 bits (que baja el binario
-# del release). El release publica solo amd64, y el endpoint de version
-# tampoco distingue arquitectura: contesta lo mismo para cualquier Windows.
-# O sea que si este binario se autoactualizara, se bajaria el .exe de 64 bits
-# y la maquina de 32 se quedaria sin imprimir.
+# del release).
 #
-# Por eso aca NO se inyecta `main.version` a proposito: queda en "dev",
-# shouldSkipAutoupdate() lo saltea, y la maquina se queda con el binario que
-# le puso el instalador. Es deliberado — para moverle la version a un cliente
-# de 32 bits hay que reinstalarle el MSI.
-echo "==> Cross-compile $BINARY_NAME.exe (Go 1.20 → soporta Win7+, sin autoupdate)"
+# La version SI se inyecta, desde 0.11.2. Antes no, a proposito: el endpoint
+# de version no distinguia arquitectura y contestaba el .exe de 64 bits para
+# cualquier Windows, asi que un binario de 32 que se autoactualizara se
+# quedaba sin poder correr. Dejarlo en "dev" lo salvaba de eso
+# (shouldSkipAutoupdate lo saltea) al precio de congelarlo para siempre: El
+# Tero y las dos de La Clandestina estuvieron semanas sin poder recibir una
+# sola correccion, ni siquiera la del corte del ticket fiscal, y sin ningun
+# error a la vista.
+#
+# Ahora el agente manda arch=386 y el server le contesta el binario de 32, asi
+# que se puede actualizar solo. Requisito: que el release publique el
+# *-win-x86.exe (ver scripts/publicar-release.sh en el repo del agente).
+VERSION="${VERSION:-$(cd "$AGENT_REPO" && git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//')}"
+if [ -z "$VERSION" ]; then
+  echo "Falta VERSION: exportala (VERSION=0.11.2 $0 ...) o etiqueta el repo del agente" >&2
+  exit 1
+fi
+echo "==> Cross-compile $BINARY_NAME.exe v$VERSION (Go 1.20 → soporta Win7+)"
 pushd "$AGENT_REPO" > /dev/null
-LDFLAGS="-s -w $LDFLAGS_BRAND"
+LDFLAGS="-s -w -X main.version=$VERSION $LDFLAGS_BRAND"
 GOOS=windows GOARCH=386 CGO_ENABLED=0 "$GO120" build \
   -ldflags "$LDFLAGS" \
   -o "$BUILD_DIR/$BINARY_NAME.exe" .
 popd > /dev/null
 ls -la "$BUILD_DIR/$BINARY_NAME.exe"
+# Que la version haya entrado de verdad. Un binario que dice "dev" no se
+# autoactualiza nunca y no avisa: es como quedo la flota de 32 bits.
+if ! LC_ALL=C grep -q "$VERSION" "$BUILD_DIR/$BINARY_NAME.exe"; then
+  echo "El binario no tiene $VERSION adentro: quedo sin -X main.version" >&2
+  exit 1
+fi
 
 # 2. Manifest JSON del NM host.
 #
