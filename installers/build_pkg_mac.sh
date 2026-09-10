@@ -76,6 +76,32 @@ mkdir -p "$OUT_DIR"
 cp "$BINARY_SRC" "$PAYLOAD_DIR/Library/Application Support/$INSTALL_DIR_REL/$BINARY_NAME"
 chmod 755 "$PAYLOAD_DIR/Library/Application Support/$INSTALL_DIR_REL/$BINARY_NAME"
 
+# 1b. Firma del binario con el Developer ID.
+#
+# Sin esto el binario sale ad-hoc y macOS lo trata como software sin
+# identificar: "No se abrió canchaya-print — Apple no pudo verificar que no
+# contenga software malicioso", con un botón que dice "Mover al basurero".
+# El comerciante no va a pelearse con eso.
+#
+# Firmar es la mitad: para que el cartel no aparezca hace falta ADEMÁS
+# notarizar (scripts/sign-and-notarize.sh en el repo del agente), que necesita
+# la contraseña de aplicación de Apple. Sin ella se firma igual, que es
+# requisito de la notarización y ya deja el binario identificado.
+# Se usa el HASH del certificado y no el nombre: hay dos "Developer ID
+# Application: Juan Manuel Binda" en el llavero y codesign corta con
+# "ambiguous (matches ... and ...)". El hash es uno solo.
+FIRMA="${APPLE_DEVELOPER_ID:-$(security find-identity -v -p codesigning 2>/dev/null \
+  | grep "Developer ID Application" | head -1 | awk '{print $2}')}"
+if [ -n "$FIRMA" ]; then
+  echo "==> Firmando con: $FIRMA"
+  codesign --sign "$FIRMA" --options runtime --timestamp --force \
+    "$PAYLOAD_DIR/Library/Application Support/$INSTALL_DIR_REL/$BINARY_NAME"
+  codesign --verify --verbose \
+    "$PAYLOAD_DIR/Library/Application Support/$INSTALL_DIR_REL/$BINARY_NAME"
+else
+  echo "!! Sin identidad Developer ID: el .pkg sale sin firmar y macOS lo va a bloquear." >&2
+fi
+
 # 2. Postinstall: registra el NM host. Importante: $HOME en postinstall
 # refiere al usuario que esta instalando (no a root) → registramos en su
 # carpeta personal de Chrome. Si la Mac tiene varios usuarios, cada uno
@@ -155,6 +181,18 @@ pkgbuild \
   --version "$VERSION" \
   --install-location "/" \
   "$PKG_OUT"
+
+# 4. Firma del instalador. Es otra identidad que la del binario: los .pkg se
+# firman con "Developer ID Installer", no con "Application".
+FIRMA_PKG="${APPLE_INSTALLER_ID:-$(security find-identity -v 2>/dev/null \
+  | grep "Developer ID Installer" | head -1 | awk '{print $2}')}"
+if [ -n "$FIRMA_PKG" ]; then
+  echo "==> Firmando el instalador con: $FIRMA_PKG"
+  productsign --sign "$FIRMA_PKG" "$PKG_OUT" "$PKG_OUT.firmado"
+  mv "$PKG_OUT.firmado" "$PKG_OUT"
+else
+  echo "!! Sin identidad Developer ID Installer: el .pkg sale sin firmar." >&2
+fi
 
 echo ""
 echo "✓ $PKG_OUT"
