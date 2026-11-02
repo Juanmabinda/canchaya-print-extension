@@ -398,6 +398,23 @@ function diagnoseNativeError(raw) {
   return `${msg} (host: ${host})`
 }
 
+// Cuanto esperamos a que la app conteste antes de dar la vuelta por perdida.
+//
+// `connectNative` resuelve cuando la app contesta y rechaza cuando el port se
+// cierra, pero no hay un tercer camino: la app que arranca y NO contesta deja
+// la promesa colgada para siempre, y arriba el boton se queda en
+// "Imprimiendo..." sin decir nada.
+//
+// Pasa de verdad en Mac. Si el binario no esta notarizado, macOS no lo mata:
+// abre un cartel que dice "Apple no pudo verificar que no contenga software
+// malicioso" y espera. Si ese cartel sale en una pantalla que nadie esta
+// mirando —la computadora de la cocina— el port nunca se cierra y el cajero
+// ve el spinner girando hasta que cierra el popup (Juanma, 02/11/2026).
+//
+// 30 segundos: una termica por USB contesta en menos de dos, y queda margen
+// de sobra para la primera impresion del dia, que arranca el proceso.
+const ESPERA_MAXIMA_MS = 30000
+
 function nmSend(msg) {
   return new Promise((resolve, reject) => {
     let port
@@ -407,15 +424,26 @@ function nmSend(msg) {
       return reject(new Error(diagnoseNativeError(e?.message || e)))
     }
     let settled = false
+    const reloj = setTimeout(() => {
+      if (settled) return
+      settled = true
+      try { port.disconnect() } catch {}
+      reject(new Error(
+        "La app de impresión no contestó. Si es una Mac, fijate si quedó un " +
+        "cartel de macOS esperando permiso para abrirla; si es Windows, " +
+        "reinstalala desde Configuración → Impresoras."))
+    }, ESPERA_MAXIMA_MS)
     port.onMessage.addListener((response) => {
       if (settled) return
       settled = true
+      clearTimeout(reloj)
       try { port.disconnect() } catch {}
       resolve(response)
     })
     port.onDisconnect.addListener(() => {
       if (settled) return
       settled = true
+      clearTimeout(reloj)
       // Este es el camino que dispara el "Specified native messaging host not
       // found": Chrome no rechaza el connectNative, abre el port y lo cierra
       // enseguida con el error en lastError.
@@ -426,6 +454,7 @@ function nmSend(msg) {
       port.postMessage(msg)
     } catch (e) {
       settled = true
+      clearTimeout(reloj)
       reject(e)
     }
   })
