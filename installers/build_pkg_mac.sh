@@ -208,13 +208,55 @@ if [ -n "$FIRMA_PKG" ]; then
   echo "==> Firmando el instalador con: $FIRMA_PKG"
   productsign --sign "$FIRMA_PKG" "$PKG_OUT" "$PKG_OUT.firmado"
   mv "$PKG_OUT.firmado" "$PKG_OUT"
-  echo "    Falta notarizar. Firmado NO alcanza: macOS igual muestra"
-  echo "    \"Apple no pudo verificar\" en todo lo que se descarga."
-  echo "      xcrun notarytool submit \"$PKG_OUT\" --apple-id ... --wait"
-  echo "      xcrun stapler staple \"$PKG_OUT\""
-  echo "    Las credenciales estan en canchaya-print-agent/.env"
 else
   echo "!! Sin identidad Developer ID Installer: el .pkg sale sin firmar." >&2
+fi
+
+# 5. Notarizacion. NO es un paso opcional ni un recordatorio al final.
+#
+# Firmar y notarizar son dos cosas distintas y hace falta LAS DOS. El .pkg
+# 0.11.4 salio firmado y sin notarizar, y en la Mac del comercio el agente
+# murio con "No se abrio mitienda-print - Apple no pudo verificar que no
+# contenga software malicioso", con un boton que dice "Mover al basurero".
+# La extension se queda en "Imprimiendo..." para siempre porque del otro lado
+# no hay nadie. `spctl` lo dice en una linea: "rejected / source=Unnotarized
+# Developer ID" (Juanma, 02/11/2026).
+#
+# Estaba escrito aca mismo como un echo que decia "falta notarizar". Un paso
+# manual al final del script es un paso que no se hace: las credenciales
+# estaban completas en el .env desde el primer dia.
+CREDENCIALES="$(cd "$ROOT/../.." && pwd)/canchaya-print-agent/.env"
+if [ -f "$CREDENCIALES" ]; then
+  set -a; source "$CREDENCIALES"; set +a
+fi
+
+if [ -n "${APPLE_ID:-}" ] && [ -n "${APPLE_TEAM_ID:-}" ] && [ -n "${APPLE_APP_PASSWORD:-}" ]; then
+  echo "==> Notarizando (tarda unos minutos)..."
+  xcrun notarytool submit "$PKG_OUT" \
+    --apple-id "$APPLE_ID" --password "$APPLE_APP_PASSWORD" \
+    --team-id "$APPLE_TEAM_ID" --wait
+  # El staple mete el sello ADENTRO del .pkg: asi la Mac del comercio no
+  # necesita internet para validarlo. Sin esto, una Mac sin salida —o con la
+  # salida a Apple bloqueada por el router del club— vuelve a mostrar el
+  # cartel.
+  xcrun stapler staple "$PKG_OUT"
+else
+  echo "!! Sin credenciales de Apple en $CREDENCIALES: no se puede notarizar." >&2
+fi
+
+# 6. Lo que ve la Mac del comercio, no lo que creemos que hicimos.
+#
+# Este chequeo es el que faltaba: el script terminaba en verde con un .pkg
+# que macOS rechaza. Mismo criterio que el chequeo de version del release.
+echo "==> Verificando contra Gatekeeper..."
+if spctl -a -vv -t install "$PKG_OUT" 2>&1 | grep -q "accepted"; then
+  echo "    Gatekeeper lo acepta."
+else
+  echo "!! Gatekeeper RECHAZA $PKG_OUT:" >&2
+  spctl -a -vv -t install "$PKG_OUT" 2>&1 | sed 's/^/     /' >&2
+  echo "   En la Mac del comercio esto es el cartel \"Apple no pudo verificar\"." >&2
+  echo "   No subas este archivo." >&2
+  exit 1
 fi
 
 echo ""
