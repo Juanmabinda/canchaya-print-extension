@@ -191,7 +191,32 @@ async function handlePairAgent({ code, server }) {
     [STORAGE_KEYS.CLUB_NAME]: data.club_name,
     [STORAGE_KEYS.SERVER]: baseUrl
   })
-  return { ok: true, club_id: data.club_id, club_name: data.club_name }
+
+  // Y el agente, si esta instalado, se queda con el MISMO token.
+  //
+  // Antes pedia su propio pareo: un codigo de 6 letras que el agente manda a
+  // escribir en "Configuracion -> Impresoras -> Conectar agente", y ese campo
+  // no existe en ninguna pantalla. Con el agente sin token, el trabajo de las
+  // camaras —ir a buscar a la tarjeta lo que el FTP pierde— no corria nunca y
+  // nada lo decia (Padel Pro, 01/12/2026: agente instalado, club sin token).
+  //
+  // El agente lo guarda en su archivo e instala el autostart, porque eso no
+  // puede vivir aca: Chrome lo levanta para imprimir y lo mata al cerrar el
+  // puerto, y bajar un partido son 30 minutos con el club cerrado.
+  //
+  // No puede romper el pareo: en ChromeOS no hay binario nativo y la
+  // extension imprime igual por el navegador.
+  let agente = null
+  try {
+    const r = await nmSend({ type: "GUARDAR_TOKEN", token: data.token })
+    agente = r?.type === "TOKEN_OK"
+      ? { ok: true, autostart: !!r.autostart }
+      : { ok: false, error: r?.error || "el agente no contesto" }
+  } catch (e) {
+    agente = { ok: false, error: String(e?.message || e) }
+  }
+
+  return { ok: true, club_id: data.club_id, club_name: data.club_name, agente }
 }
 
 async function handleListPrinters() {
