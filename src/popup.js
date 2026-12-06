@@ -33,6 +33,23 @@ const POS_HOSTS = (chrome.runtime.getManifest().host_permissions || [])
 
 let detectedServer = null  // origen autodetectado, null si no hay tab POS
 
+// OJO: esto anda SIN el permiso "tabs", y por eso ese permiso ya no está en el
+// manifest. Chrome expone `tab.url` cuando la extension tiene un host_permission
+// que matchea esa pestaña — y los tenemos justo para los dominios del POS, que
+// son los unicos que nos importan. En cualquier otra pestaña `tab.url` viene
+// vacio y caemos en el `return null` de abajo, que es lo mismo que pasaba antes.
+//
+// Se saco porque Chrome traduce "tabs" como "Leer el historial de navegacion"
+// en el cartel de permisos: para una extension que solo imprime, eso asusta al
+// comerciante y le suma mala reputacion en la tienda.
+//
+// IMPRIMIR NO PASA POR ACA. Los pedidos entran por el content script, que se
+// inyecta segun content_scripts.matches y se comunica con la pagina por
+// postMessage — otro mecanismo, que no depende del permiso "tabs". Da igual si
+// el ticket sale de Ventas, de Reservas o de una etiqueta de gondola: todas son
+// paginas del mismo host del POS. Esta funcion es solo para autodetectar el
+// servidor al parear, y si fallara, el peor caso es que haya que elegirlo a
+// mano en el popup.
 async function detectServerFromActiveTab() {
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })

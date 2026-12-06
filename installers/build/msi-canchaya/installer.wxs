@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
-  <Product Id="648C267F-EA5A-45C4-ABB5-26DF4F6DFC8F"
+  <Product Id="495E54C4-FFC5-4FCC-BF42-34FCD69F46CB"
            Name="CanchaYa Print Agent"
            Language="1033"
-           Version="0.11.2.0"
+           Version="0.11.15.0"
            Manufacturer="CanchaYa"
            UpgradeCode="6c2d5a91-bf38-4612-a8d4-7e94d2c5b1c8">
 
@@ -23,7 +23,7 @@
          cambiaba. Lo Del Cholo 2026-07-30. -->
     <Upgrade Id="6c2d5a91-bf38-4612-a8d4-7e94d2c5b1c8">
       <UpgradeVersion Minimum="0.0.0"
-                      Maximum="0.11.2.0"
+                      Maximum="0.11.15.0"
                       IncludeMinimum="yes"
                       IncludeMaximum="yes"
                       Property="OLDERVERSIONBEINGUPGRADED" />
@@ -44,7 +44,7 @@
         <Directory Id="INSTALLDIR" Name="CanchaYaPrint">
 
           <Component Id="cmpBinary"
-                     Guid="1020876C-8F26-4F51-9CD0-137D3A312358"
+                     Guid="A349507A-4122-48D1-A0C8-030DB25FAC58"
                      Win64="yes">
             <RegistryValue Root="HKCU"
                            Key="Software\CanchaYa\CanchaYaPrint"
@@ -68,7 +68,7 @@
           </Component>
 
           <Component Id="cmpManifest"
-                     Guid="BC376DD7-C192-4C1E-9BE4-861711BD0735"
+                     Guid="37CD90BF-2503-4D92-BD53-A06C895E83F2"
                      Win64="yes">
             <RegistryValue Root="HKCU"
                            Key="Software\CanchaYa\CanchaYaPrint"
@@ -92,7 +92,7 @@
           <!-- Tres entries de registry, uno por navegador. KeyPath en el
                propio RegistryValue para que wix lo trackee. -->
           <Component Id="cmpRegChrome"
-                     Guid="F708945B-86FC-4071-A7E9-DF3AF20AC864"
+                     Guid="634EB3AB-9417-49E8-989B-E301D1E32035"
                      Win64="yes">
             <RegistryKey Root="HKCU"
                          Key="Software\Google\Chrome\NativeMessagingHosts\ar.canchaya.print">
@@ -103,7 +103,7 @@
           </Component>
 
           <Component Id="cmpRegEdge"
-                     Guid="6B8B77E0-0097-4631-B165-1E67998800AB"
+                     Guid="D3BA8739-98DB-4528-A1B4-67A07D1A5C95"
                      Win64="yes">
             <RegistryKey Root="HKCU"
                          Key="Software\Microsoft\Edge\NativeMessagingHosts\ar.canchaya.print">
@@ -114,7 +114,7 @@
           </Component>
 
           <Component Id="cmpRegBrave"
-                     Guid="82DCC9DF-1CC8-45C8-AB76-E89ABAD32011"
+                     Guid="9C01672D-A182-4DE7-98AD-86532B7C2685"
                      Win64="yes">
             <RegistryKey Root="HKCU"
                          Key="Software\BraveSoftware\Brave-Browser\NativeMessagingHosts\ar.canchaya.print">

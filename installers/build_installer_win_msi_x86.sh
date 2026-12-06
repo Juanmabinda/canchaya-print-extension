@@ -91,13 +91,15 @@ if [ -z "$VERSION" ]; then
   echo "Falta VERSION: exportala (VERSION=0.11.2 $0 ...) o etiqueta el repo del agente" >&2
   exit 1
 fi
-echo "==> Cross-compile $BINARY_NAME.exe v$VERSION (Go 1.20 → soporta Win7+)"
-pushd "$AGENT_REPO" > /dev/null
-LDFLAGS="-s -w -X main.version=$VERSION $LDFLAGS_BRAND"
-GOOS=windows GOARCH=386 CGO_ENABLED=0 "$GO120" build \
-  -ldflags "$LDFLAGS" \
-  -o "$BUILD_DIR/$BINARY_NAME.exe" .
-popd > /dev/null
+# El binario sale del RELEASE, igual que el de 64 (build_installer_win_msi.sh).
+# Antes se cross-compilaba aca de la copia local del repo del agente: el .msi
+# salia con el numero de una version publicada pegado afuera y adentro lo que
+# hubiera en el working tree, cambios sin commitear incluidos. Pasó el
+# 05/12/2026 armando la 0.11.15 y se descubrió porque el .msi pesaba lo mismo
+# que el de la version anterior (Juanma).
+echo "==> Binario de 32 de la v$VERSION, del release"
+"$ROOT/installers/bajar_binario_del_release.sh" "$BRAND" "$VERSION" win-x86 \
+  "$BUILD_DIR/$BINARY_NAME.exe"
 ls -la "$BUILD_DIR/$BINARY_NAME.exe"
 # Que la version haya entrado de verdad. Un binario que dice "dev" no se
 # autoactualiza nunca y no avisa: es como quedo la flota de 32 bits.

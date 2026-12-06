@@ -25,7 +25,7 @@ PLATAFORMA="${3:-}"
 DESTINO="${4:-}"
 
 if [[ -z "$BRAND" || -z "$VERSION" || -z "$PLATAFORMA" || -z "$DESTINO" ]]; then
-  echo "Uso: $0 <mitienda|canchaya> <version> <win|mac> <destino>" >&2
+  echo "Uso: $0 <mitienda|canchaya> <version> <win|win-x86|mac> <destino>" >&2
   exit 1
 fi
 
@@ -40,6 +40,7 @@ esac
 
 case "$PLATAFORMA" in
   win) ASSET="$PREFIJO-$VERSION-win.exe" ;;
+  win-x86) ASSET="$PREFIJO-$VERSION-win-x86.exe" ;;
   mac) ASSET="$PREFIJO-$VERSION-mac" ;;
   *) echo "Plataforma desconocida: $PLATAFORMA" >&2; exit 1 ;;
 esac
